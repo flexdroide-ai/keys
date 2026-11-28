@@ -80,7 +80,7 @@ try {
     Check 'example windows'  { keys -l 'Win+L' }               'lock screen'
     Check 'example k68'      { keys -l 'Fn+Win' }              'Win key'
     $mods = (keys -m | Out-String)
-    if ($mods -match 'k68\s+23' -and $mods -match 'macos\s+18' -and $mods -match 'windows\s+15') { Ok } else { Bad "example module counts`n$mods" }
+    if ($mods -match 'k68\s+23' -and $mods -match 'macos\s+18' -and $mods -match 'windows\s+15' -and $mods -match 'tmux\s+45') { Ok } else { Bad "example module counts`n$mods" }
 }
 finally {
     Remove-Item -Recurse -Force $tmp

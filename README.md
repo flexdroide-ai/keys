@@ -33,7 +33,8 @@ Every `*.txt` file in the keys folder is a **module**, and `keys` searches all o
 ├── macos.txt      macOS system shortcuts
 ├── windows.txt    Windows system shortcuts
 ├── k68.txt        Fn layer of a ZIYOULANG K68 keyboard
-└── tmux.txt       your own modules...
+├── tmux.txt       tmux essentials and power moves
+└── ...            your own modules
 ```
 
 Inside a module, one shortcut per line:
@@ -76,6 +77,14 @@ cp ~/.local/share/keys/examples/*.txt ~/.config/keys/
 source ~/.zshrc
 ```
 
+**Already have the repo on disk** (for example, you cloned or created it yourself)? Skip step 2 and run step 3 from inside that folder, so the path is filled in for you:
+
+```sh
+echo "source $(pwd)/keys.sh" >> ~/.zshrc
+```
+
+If you later move or rename that folder, update the `source` line in `~/.zshrc`.
+
 ### Windows (PowerShell, untested so far)
 
 ```powershell
@@ -113,18 +122,27 @@ If your execution policy blocks the script, run `Unblock-File $HOME\keys\keys.ps
 
 Search matches the whole line, so `keys -l windows` also finds a macOS action that mentions "windows". Add a word to narrow it down.
 
-Adding a shortcut:
+## Managing your shortcuts
+
+The repo holds only the program and the examples. **Your shortcuts live in `~/.config/keys/`**, one `.txt` file per module, and that is the only place you edit. Updating keys (`git pull`) never touches them.
+
+Three ways to change them:
 
 ```sh
-keys -a tmux "prefix d" "detach session"     # goes to tmux.txt
+keys -a osx "⌃Space" "switch keyboard language"   # append one aligned line to osx.txt (created if missing)
+keys -e osx                                        # open one module in your editor
+keys -e                                            # open the whole folder
 ```
 
-Pass the three fields as separate arguments. Don't type the `|` yourself: unquoted, the shell treats it as a pipe.
+- With `-a`, pass the three fields as separate arguments. Don't type the `|` yourself: unquoted, the shell treats it as a pipe.
+- A new device or app is just a new module: `keys -e tmux` creates `tmux.txt`, and `keys` reads it straight away. Nothing else to configure.
+- To remove a module, delete its file. Lines you want to keep but hide can be commented out with `#`.
+- `keys -m` shows which modules are loaded and how many shortcuts each one has.
 
-Editors that need a "wait" flag work too:
+The editor is `$VISUAL`, then `$EDITOR`, then `vi` (Windows: `notepad`). To use Sublime Text or VS Code, set it in your shell config:
 
 ```sh
-export EDITOR="subl -w"     # or "code --wait"
+echo 'export EDITOR="subl -w"' >> ~/.zshrc     # or "code --wait"
 ```
 
 ## Upgrading from 0.1
@@ -132,6 +150,8 @@ export EDITOR="subl -w"     # or "code --wait"
 Version 0.1 read a single file, `~/.config/keys/shortcuts.txt`. That file sits in the keys folder, so 0.2 keeps reading it as a module called `shortcuts`: nothing breaks. To go modular, split it into files named after the `app` field, or leave it as it is and add new modules next to it.
 
 If you set `KEYS_FILE` in your shell config, you are in single-file mode: remove it (or replace it with `KEYS_DIR`) to use modules.
+
+If you used a hand-written function instead (for example `keys() { fzf --query="$*" < ~/somefile.txt }`), remove it from your shell config, `source` keys.sh as shown in Install, and copy your file into `~/.config/keys/` as a module.
 
 ## Tests
 

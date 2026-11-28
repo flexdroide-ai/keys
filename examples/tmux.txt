@@ -1,0 +1,64 @@
+# keys module: tmux, the essential and the killer shortcuts
+# Format: app | keys | action      (lines starting with # are ignored)
+#
+# "prefix" is Ctrl+b by default: press it, release, then press the key.
+# If you changed it in ~/.tmux.conf (e.g. Ctrl+a), read "prefix" as yours.
+# Bindings checked against tmux 3.4 defaults.
+
+# --- from the shell ----------------------------------------------------
+tmux       | tmux new -s NAME | session: start a new named session
+tmux       | tmux ls          | session: list sessions
+tmux       | tmux a -t NAME   | session: attach to a session (tmux a = the last one)
+tmux       | tmux kill-session -t NAME | session: kill a session
+
+# --- sessions ----------------------------------------------------------
+tmux       | prefix d         | session: detach (everything keeps running)
+tmux       | prefix s         | session: pick a session from a tree
+tmux       | prefix $         | session: rename
+tmux       | prefix ( / )     | session: previous / next
+tmux       | prefix L         | session: jump back to the last one
+
+# --- windows -----------------------------------------------------------
+tmux       | prefix c         | window: new
+tmux       | prefix ,         | window: rename
+tmux       | prefix n / p     | window: next / previous
+tmux       | prefix 0 … 9     | window: go to number
+tmux       | prefix l         | window: jump back to the last one
+tmux       | prefix w         | window: pick from a tree (all sessions)
+tmux       | prefix f         | window: find by name or content
+tmux       | prefix &         | window: kill (asks first)
+
+# --- panes -------------------------------------------------------------
+tmux       | prefix %         | pane: split left / right
+tmux       | prefix "         | pane: split top / bottom
+tmux       | prefix ←↑↓→      | pane: move to the pane in that direction
+tmux       | prefix o         | pane: next
+tmux       | prefix ;         | pane: jump back to the last one
+tmux       | prefix q         | pane: show numbers (press one to jump there)
+tmux       | prefix z         | pane: zoom / unzoom to full window (killer)
+tmux       | prefix !         | pane: break out into its own window
+tmux       | prefix { / }     | pane: swap with previous / next
+tmux       | prefix x         | pane: kill (asks first)
+tmux       | prefix Ctrl+←↑↓→ | pane: resize by 1 cell (repeat without pressing prefix again)
+tmux       | prefix Alt+←↑↓→  | pane: resize by 5 cells
+tmux       | prefix Space     | layout: cycle through layouts
+tmux       | prefix Alt+1 … 5 | layout: even-horizontal, even-vertical, main-horizontal, main-vertical, tiled
+
+# --- copy mode (scrollback) --------------------------------------------
+tmux       | prefix [         | copy mode: enter (scroll with arrows / PgUp)
+tmux       | prefix PgUp      | copy mode: enter and scroll up one page
+tmux       | q                | copy mode: exit
+tmux       | Space            | copy mode: start selection (vi mode)
+tmux       | Enter            | copy mode: copy selection and exit (vi mode)
+tmux       | / or ?           | copy mode: search down / up (vi mode, n = next match)
+tmux       | prefix ]         | paste the last copied text
+
+# --- killer extras -----------------------------------------------------
+tmux       | prefix : setw synchronize-panes | type in all panes of the window at once (run again to stop)
+tmux       | prefix Ctrl+b    | send the prefix to a nested tmux (e.g. tmux inside ssh)
+tmux       | prefix : source ~/.tmux.conf | reload the config without restarting
+tmux       | prefix :         | command prompt (any tmux command)
+tmux       | prefix ?         | list all key bindings
+tmux       | prefix ~         | show recent tmux messages
+tmux       | prefix t         | big clock
+# vi mode in copy mode: add "setw -g mode-keys vi" to ~/.tmux.conf (default is emacs keys)
