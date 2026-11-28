@@ -1,0 +1,35 @@
+# keys module: ZIYOULANG K68 keyboard, Fn layer (hold Fn and press the key)
+# Format: app | keys | action      (lines starting with # are ignored)
+
+# --- symbols -----------------------------------------------------------
+k68        | Fn+Esc           | ` (backtick)
+k68        | Fn+Shift+Esc     | ~ (tilde)
+
+# --- function keys -----------------------------------------------------
+k68        | Fn+1 … Fn+9      | F1 … F9
+k68        | Fn+0             | F10
+k68        | Fn+-             | F11
+k68        | Fn+=             | F12
+
+# --- connection --------------------------------------------------------
+k68        | Fn+Q             | connection: 2.4G (USB dongle)
+k68        | Fn+W             | connection: Bluetooth 1
+k68        | Fn+E             | connection: Bluetooth 2
+
+# --- system ------------------------------------------------------------
+k68        | Fn+Backspace     | Pause / Break
+k68        | Fn+Home          | Print Screen (PrtSc)
+k68        | Fn+Del           | Insert
+k68        | Fn+PgUp          | Scroll Lock
+k68        | Fn+PgDn          | End
+k68        | Fn+Win           | lock / unlock the Win key
+
+# --- media -------------------------------------------------------------
+k68        | Fn+T             | media: open media player
+k68        | Fn+Y             | media: volume down
+k68        | Fn+U             | media: volume up
+k68        | Fn+I             | media: mute
+k68        | Fn+O             | media: stop playback
+k68        | Fn+P             | media: previous track
+k68        | Fn+[             | media: play / pause
+k68        | Fn+]             | media: next track

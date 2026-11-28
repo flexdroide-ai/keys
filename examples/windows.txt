@@ -1,0 +1,18 @@
+# keys module: the most useful Windows system shortcuts
+# Format: app | keys | action      (lines starting with # are ignored)
+
+windows    | Win+Space        | switch keyboard input language
+windows    | Win+L            | lock screen
+windows    | Win+D            | show/hide desktop
+windows    | Win+E            | open File Explorer
+windows    | Win+R            | Run dialog
+windows    | Win+I            | Settings
+windows    | Win+X            | power user menu
+windows    | Win+V            | clipboard history
+windows    | Win+.            | emoji and symbols
+windows    | Win+Shift+S      | screenshot: selected area to clipboard
+windows    | Alt+Tab          | switch between windows
+windows    | Ctrl+Shift+Esc   | Task Manager
+windows    | Win+←/→          | snap window left/right
+windows    | Win+Ctrl+D       | new virtual desktop
+windows    | Win+Ctrl+←/→     | switch virtual desktop

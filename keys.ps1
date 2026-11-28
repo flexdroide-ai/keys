@@ -4,30 +4,77 @@
 #
 #   . "$HOME\keys\keys.ps1"
 #
-# Shortcut file (one shortcut per line):  app | keys | action
-# Location: $env:KEYS_FILE, default ~\.config\keys\shortcuts.txt
+# Shortcuts live in modules: every *.txt file in the keys folder is one module
+# (macos.txt, windows.txt, k68.txt, tmux.txt...). One shortcut per line:
+#
+#   app | keys | action
+#
+# Folder: $env:KEYS_DIR, default ~\.config\keys
+# Single-file mode (as in 0.1): set $env:KEYS_FILE and only that file is used.
 
-$script:KeysVersion = '0.1.0'
+$script:KeysVersion = '0.2.0'
 
-function Get-KeysFile {
-    if ($env:KEYS_FILE) { return $env:KEYS_FILE }
-    return (Join-Path (Join-Path (Join-Path $HOME '.config') 'keys') 'shortcuts.txt')
+function Get-KeysDir {
+    if ($env:KEYS_DIR) { return $env:KEYS_DIR }
+    return (Join-Path (Join-Path $HOME '.config') 'keys')
 }
 
-function Get-KeysLines([string]$File) {
-    if (-not (Test-Path -LiteralPath $File -PathType Leaf)) {
-        Write-Error "keys: no shortcut file at $File (create it with keys -e or keys -a)"
-        return
+function Get-KeysFiles {
+    if ($env:KEYS_FILE) {
+        if (Test-Path -LiteralPath $env:KEYS_FILE -PathType Leaf) { return @($env:KEYS_FILE) }
+        return @()
     }
+    $dir = Get-KeysDir
+    if (-not (Test-Path -LiteralPath $dir -PathType Container)) { return @() }
+    # -Filter *.txt also matches longer extensions on Windows, so check the extension too
+    @(Get-ChildItem -LiteralPath $dir -Filter '*.txt' -File |
+        Where-Object { $_.Extension -eq '.txt' -and -not $_.Name.StartsWith('.') } |
+        Sort-Object Name |
+        ForEach-Object { $_.FullName })
+}
+
+function Get-KeysTarget([string]$Module) {
+    if ($env:KEYS_FILE) { return $env:KEYS_FILE }
+    if ($Module -notmatch '^[A-Za-z0-9_-][A-Za-z0-9._-]*$') {
+        Write-Error "keys: invalid module name `"$Module`" (use letters, digits, . _ -)"
+        return $null
+    }
+    return (Join-Path (Get-KeysDir) "$Module.txt")
+}
+
+function Get-KeysContent([string]$File) {
     Get-Content -LiteralPath $File -Encoding UTF8 |
         Where-Object { $_ -notmatch '^\s*#' -and $_ -notmatch '^\s*$' }
 }
 
-function Select-KeysLine([string]$File, [string]$Query) {
-    $lines = @(Get-KeysLines $File)
+function Get-KeysLines {
+    $files = @(Get-KeysFiles)
+    if ($files.Count -eq 0) {
+        if ($env:KEYS_FILE) {
+            Write-Error "keys: no shortcut file at $env:KEYS_FILE (create it with keys -e or keys -a)"
+        }
+        else {
+            Write-Error "keys: no modules in $(Get-KeysDir) (add one with keys -a, or copy the examples there)"
+        }
+        return
+    }
+    foreach ($f in $files) { Get-KeysContent $f }
+}
+
+function Show-KeysModules {
+    $files = @(Get-KeysFiles)
+    if ($files.Count -eq 0) { Get-KeysLines; return }
+    foreach ($f in $files) {
+        $name = [System.IO.Path]::GetFileNameWithoutExtension($f)
+        '{0,-16} {1}' -f $name, @(Get-KeysContent $f).Count
+    }
+}
+
+function Select-KeysLine([string]$Query) {
+    $lines = @(Get-KeysLines)
     if ($lines.Count -eq 0) { return }
     if (Get-Command fzf -ErrorAction SilentlyContinue) {
-        # fzf needs UTF-8 on the pipe, or symbols like the Windows key glyphs get mangled
+        # fzf needs UTF-8 on the pipe, or symbols like the Mac key glyphs get mangled
         $prevOut = $OutputEncoding
         $prevCon = [Console]::OutputEncoding
         try {
@@ -52,24 +99,24 @@ function Show-KeysHelp {
 keys: plain-text keyboard shortcut cheatsheet
 
 usage:
-  keys [text]                    fuzzy search (fzf), optionally pre-filtered
+  keys [text]                    fuzzy search all modules (fzf), optionally pre-filtered
   keys -l, --list [text]         print matching lines (no fzf)
   keys -c, --copy [text]         pick a line and copy it to the clipboard
-  keys -a, --add APP KEYS ACTION append a formatted line
-  keys -e, --edit                open the shortcut file in $env:EDITOR (default: notepad)
-  keys -p, --path                print the shortcut file path
+  keys -a, --add APP KEYS ACTION append a line to the module APP (APP.txt)
+  keys -e, --edit [module]       open a module in $env:EDITOR, default notepad (no module: the folder)
+  keys -m, --modules             list modules and how many shortcuts each has
+  keys -p, --path                print the keys folder (or $env:KEYS_FILE)
   keys -v, --version             print version
   keys -h, --help                show this help
 
-file format (one per line, # for comments):
+modules: every *.txt file in $env:KEYS_DIR (default ~\.config\keys)
+line format (one per line, # for comments):
   app | keys | action
-
-shortcut file: $env:KEYS_FILE, default ~\.config\keys\shortcuts.txt
+single-file mode: set $env:KEYS_FILE to use only that file
 '@
 }
 
 function keys {
-    $file = Get-KeysFile
     $cmd = if ($args.Count -gt 0) { [string]$args[0] } else { '' }
     $rest = @(if ($args.Count -gt 1) { $args[1..($args.Count - 1)] })
     $query = ($rest -join ' ')
@@ -77,8 +124,19 @@ function keys {
     switch -CaseSensitive ($cmd) {
         { $_ -in '-h', '--help' }    { Show-KeysHelp; return }
         { $_ -in '-v', '--version' } { "keys $script:KeysVersion"; return }
-        { $_ -in '-p', '--path' }    { $file; return }
+        { $_ -in '-p', '--path' }    { if ($env:KEYS_FILE) { $env:KEYS_FILE } else { Get-KeysDir }; return }
+        { $_ -in '-m', '--modules' } { Show-KeysModules; return }
         { $_ -in '-e', '--edit' } {
+            if ($rest.Count -gt 1) { Write-Error 'usage: keys -e [module]'; return }
+            if ($rest.Count -eq 0 -and -not $env:KEYS_FILE) {
+                # no module given: open the folder in Explorer (or the default file manager)
+                $dir = Get-KeysDir
+                New-Item -ItemType Directory -Force -Path $dir | Out-Null
+                Invoke-Item -LiteralPath $dir
+                return
+            }
+            $file = Get-KeysTarget ([string]$rest[0])
+            if (-not $file) { return }
             New-Item -ItemType Directory -Force -Path (Split-Path $file) | Out-Null
             if (-not (Test-Path -LiteralPath $file)) { New-Item -ItemType File -Path $file | Out-Null }
             $editor = if ($env:EDITOR) { $env:EDITOR } else { 'notepad' }
@@ -91,6 +149,8 @@ function keys {
                 Write-Error 'usage: keys -a <app> <keys> <action>'
                 return
             }
+            $file = Get-KeysTarget ([string]$rest[0])
+            if (-not $file) { return }
             New-Item -ItemType Directory -Force -Path (Split-Path $file) | Out-Null
             $line = '{0,-10} | {1,-16} | {2}' -f $rest[0], $rest[1], $rest[2]
             # UTF-8 without BOM, same bytes as the shell version
@@ -98,11 +158,11 @@ function keys {
             return
         }
         { $_ -in '-l', '--list' } {
-            Get-KeysLines $file | Where-Object { $_ -like "*$query*" }
+            Get-KeysLines | Where-Object { $_ -like "*$query*" }
             return
         }
         { $_ -in '-c', '--copy' } {
-            $line = Select-KeysLine $file $query
+            $line = Select-KeysLine $query
             if ($line) { Set-Clipboard -Value $line; "copied: $line" }
             return
         }
@@ -111,7 +171,7 @@ function keys {
             return
         }
         default {
-            Select-KeysLine $file ((@($cmd) + $rest) -join ' ').Trim()
+            Select-KeysLine ((@($cmd) + $rest) -join ' ').Trim()
             return
         }
     }
