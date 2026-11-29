@@ -24,7 +24,7 @@ function Check([string]$Name, [scriptblock]$Code, [string]$Expect, [switch]$Empt
 try {
     # --- basics
     Check 'help'             { keys -h }                       'usage:'
-    Check 'version'          { keys --version }                'keys 0.2'
+    Check 'version'          { keys --version }                'keys 0.3'
     Check 'path is folder'   { keys -p }                       $dir
     Check 'no modules'       { keys -l }                       'no modules in'
     Check 'unknown option'   { keys -z }                       'unknown option'
@@ -64,6 +64,52 @@ try {
     $want = "empty            0`nk68              1`nmacos            1`nwindows          1"
     if ($got -eq $want) { Ok } else { Bad "modules output`n  got:`n$got`n  want:`n$want" }
 
+    # --- control characters are stripped
+    $esc = [char]27
+    [System.IO.File]::WriteAllText((Join-Path $dir 'evil.txt'), "evil | x | $esc[31mred$esc[0m text`r`n")
+    $got = (keys -l red | Out-String)
+    if ($got -like '*red*' -and $got -notmatch $esc) { Ok } else { Bad 'control characters not stripped' }
+    Remove-Item (Join-Path $dir 'evil.txt')
+
+    # --- export
+    Check 'export title'     { keys -x }                       '# Keyboard shortcuts'
+    Check 'export module'    { keys -x }                       '## macos'
+    Check 'export row'       { keys -x }                       "| $cmdQ | quit app |"
+    $got = (keys -x k68 | Out-String)
+    if ($got -like '*## k68*' -and $got -notlike '*## macos*' -and $got -notlike '*## empty*') { Ok } else { Bad "export filter`n$got" }
+    [System.IO.File]::WriteAllText((Join-Path $dir 'bt.txt'), "macos | x`` | cycle windows`n")
+    # -like treats the backtick as an escape character, so compare with Contains
+    if ((keys -x cycle | Out-String).Contains('| x\` | cycle windows |')) { Ok } else { Bad 'export escapes backticks' }
+    Remove-Item (Join-Path $dir 'bt.txt')
+    Check 'export nothing'   { keys -x zzz-nothing }           'nothing to export'
+
+    # --- editor: flags work, the value is never run as code
+    $env:EDITOR = 'echo --wait'
+    Check 'edit with flags'  { keys -e k68 }                   '--wait'
+    $pwned = Join-Path $tmp 'pwned'
+    $env:EDITOR = "echo `$(New-Item -ItemType File -Path '$pwned')"
+    keys -e k68 | Out-Null
+    if (-not (Test-Path $pwned)) { Ok } else { Bad 'EDITOR value was executed as code' }
+    Remove-Item Env:EDITOR
+
+    # --- fzf header and colors (stub fzf; Linux and macOS only)
+    if ($IsLinux -or $IsMacOS) {
+        $bin = Join-Path $tmp 'bin'
+        New-Item -ItemType Directory -Path $bin | Out-Null
+        $stub = Join-Path $bin 'fzf'
+        Set-Content -LiteralPath $stub -Value "#!/bin/sh`nfor a; do case `"`$a`" in --header=*) echo `"header=`${a#--header=}`";; --ansi) echo ansi=on;; esac; done`ncat" -Encoding ASCII
+        chmod +x $stub
+        $oldPath = $env:PATH
+        $env:PATH = $bin + [System.IO.Path]::PathSeparator + $env:PATH
+        $got = (keys | Out-String)
+        if ($got -like '*header=modules: empty 0*k68 1*' -and $got -like '*ansi=on*' -and $got -notmatch $esc) { Ok } else { Bad "fzf header/colors`n$got" }
+        $env:NO_COLOR = '1'
+        $got = (keys | Out-String)
+        if ($got -notlike '*ansi=on*') { Ok } else { Bad 'NO_COLOR did not turn colors off' }
+        Remove-Item Env:NO_COLOR
+        $env:PATH = $oldPath
+    }
+
     # --- single-file mode (0.1 behaviour)
     $single = Join-Path (Join-Path $tmp 'single') 'shortcuts.txt'
     $env:KEYS_FILE = $single
@@ -71,6 +117,7 @@ try {
     Check 'file: missing'    { keys -l }                       'no shortcut file'
     Check 'file: add'        { keys -a vim ':wq' 'save and quit' } -Empty
     Check 'file: list'       { keys -l }                       'save and quit'
+    Check 'file: export'     { keys -x }                       '## shortcuts'
     Check 'file: no folder'  { keys -l backtick }              -Empty
     if (-not (Test-Path (Join-Path $dir 'vim.txt'))) { Ok } else { Bad 'single-file add wrote a module' }
     Remove-Item Env:KEYS_FILE

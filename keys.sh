@@ -12,8 +12,9 @@
 #
 # Folder: $KEYS_DIR, default ${XDG_CONFIG_HOME:-$HOME/.config}/keys
 # Single-file mode (as in 0.1): set $KEYS_FILE and only that file is used.
+# Colors in fzf: on by default; set NO_COLOR=1 (or KEYS_COLOR=0) to turn them off.
 
-KEYS_VERSION="0.2.0"
+KEYS_VERSION="0.3.0"
 
 keys() {
   local cmd="${1:-}"
@@ -45,8 +46,7 @@ keys() {
         target="$(_keys_target "${1:-}")" || return 2
         mkdir -p "$(dirname "$target")" || return 1
       fi
-      # eval so that EDITOR values with flags (e.g. "subl -w", "code --wait") work in zsh too
-      eval "${VISUAL:-${EDITOR:-vi}}" '"$target"'
+      _keys_open "$target"
       ;;
     -a|--add)
       shift
@@ -62,6 +62,10 @@ keys() {
       shift
       _keys_lines >/dev/null || return 1
       _keys_lines | grep -i -F -- "$*"
+      ;;
+    -x|--export)
+      shift
+      _keys_export "$*"
       ;;
     -c|--copy)
       shift
@@ -125,8 +129,13 @@ _keys_lines() {
   fi
   printf '%s\n' "$files" | while IFS= read -r f; do
     grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' "$f"
-  done
+  done | _keys_sanitize
   return 0
+}
+
+# Drop control characters (ANSI escapes, CR...) so a module can't take over the terminal.
+_keys_sanitize() {
+  LC_ALL=C tr -d '\000-\010\013-\037\177'
 }
 
 # List modules with how many shortcuts each one holds.
@@ -145,6 +154,68 @@ _keys_modules() {
   done
 }
 
+# Colors are on unless NO_COLOR is set (https://no-color.org) or KEYS_COLOR=0.
+_keys_color() {
+  [ -z "${NO_COLOR:-}" ] && [ "${KEYS_COLOR:-1}" != "0" ]
+}
+
+# App column in cyan, separators dimmed.
+_keys_colorize() {
+  local esc
+  esc="$(printf '\033')"
+  sed -e "s/^\([^|]*\)|/${esc}[36m\1${esc}[0m|/" -e "s/|/${esc}[90m|${esc}[0m/g"
+}
+
+_keys_strip_ansi() {
+  local esc
+  esc="$(printf '\033')"
+  sed -e "s/${esc}\[[0-9;]*m//g"
+}
+
+# One-line summary of the loaded modules, shown as the fzf header.
+_keys_header() {
+  _keys_modules | awk '{ printf "%s%s %s", (NR > 1 ? " · " : "modules: "), $1, $2 }'
+}
+
+# Open a file in $VISUAL / $EDITOR without eval: the editor value is split on spaces
+# ("subl -w", "code --wait" work), but never run as shell code.
+_keys_open() {
+  local ed="${VISUAL:-${EDITOR:-vi}}" noglob=0
+  if [ -n "${ZSH_VERSION:-}" ]; then
+    setopt localoptions shwordsplit noglob
+  else
+    case $- in *f*) ;; *) set -f; noglob=1 ;; esac
+  fi
+  # shellcheck disable=SC2086
+  set -- $ed "$1"
+  if [ "$noglob" = 1 ]; then set +f; fi
+  "$@"
+}
+
+# Markdown cheatsheet of all modules (or of the lines matching TEXT), one table per module.
+_keys_export() {
+  local files f name rows
+  _keys_lines >/dev/null || return 1
+  if ! _keys_lines | grep -q -i -F -- "$1"; then
+    printf 'keys: nothing to export for "%s"\n' "$1" >&2
+    return 1
+  fi
+  files="$(_keys_files)"
+  printf '# Keyboard shortcuts\n'
+  printf '%s\n' "$files" | while IFS= read -r f; do
+    name="${f##*/}"
+    name="${name%.txt}"
+    # backticks are escaped so they don't open a Markdown code span
+    # shellcheck disable=SC2016
+    rows="$(grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' "$f" | _keys_sanitize | grep -i -F -- "$1" |
+      sed 's/`/\\`/g' |
+      awk -F'|' '{ for (i = 1; i <= NF; i++) gsub(/^[ \t]+|[ \t]+$/, "", $i)
+                   if (NF < 3) printf "|  | %s |\n", $0; else printf "| %s | %s |\n", $2, $3 }')"
+    [ -n "$rows" ] || continue
+    printf '\n## %s\n\n| Keys | Action |\n| --- | --- |\n%s\n' "$name" "$rows"
+  done
+}
+
 # Pad to N characters (not bytes, so symbols like ⌘ align in bash too).
 _keys_pad() {
   local s="$1"
@@ -156,7 +227,11 @@ _keys_pad() {
 _keys_pick() {
   _keys_lines >/dev/null || return 1
   if command -v fzf >/dev/null 2>&1; then
-    _keys_lines | fzf --query="$1" --no-sort
+    if _keys_color; then
+      _keys_lines | _keys_colorize | fzf --ansi --no-sort --header="$(_keys_header)" --query="$1" | _keys_strip_ansi
+    else
+      _keys_lines | fzf --no-sort --header="$(_keys_header)" --query="$1"
+    fi
   else
     printf 'keys: fzf not found, showing a plain list\n' >&2
     _keys_lines | grep -i -F -- "$1"
@@ -184,6 +259,7 @@ usage:
   keys [text]                    fuzzy search all modules (fzf), optionally pre-filtered
   keys -l, --list [text]         print matching lines (no fzf)
   keys -c, --copy [text]         pick a line and copy it to the clipboard
+  keys -x, --export [text]       print a Markdown cheatsheet (all modules, or matching lines)
   keys -a, --add APP KEYS ACTION append a line to the module APP (APP.txt)
   keys -e, --edit [module]       open a module in $VISUAL / $EDITOR (no module: the folder)
   keys -m, --modules             list modules and how many shortcuts each has
@@ -195,5 +271,6 @@ modules: every *.txt file in $KEYS_DIR (default ~/.config/keys)
 line format (one per line, # for comments):
   app | keys | action
 single-file mode: set $KEYS_FILE to use only that file
+colors: on in fzf; NO_COLOR=1 or KEYS_COLOR=0 turns them off
 EOF
 }

@@ -1,0 +1,27 @@
+name: Release
+
+# Push a tag like v0.3.0 to publish a GitHub Release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Version matches the tag
+        run: bash scripts/check-version.sh "$GITHUB_REF_NAME"
+      - name: Install zsh
+        run: sudo apt-get update && sudo apt-get install -y zsh
+      - name: Tests (bash, zsh)
+        run: bash tests/test.sh && KEYS_TEST_SHELL=zsh bash tests/test.sh
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash scripts/release-notes.sh "${GITHUB_REF_NAME#v}" > release-notes.md
+          gh release create "$GITHUB_REF_NAME" --title "keys ${GITHUB_REF_NAME#v}" --notes-file release-notes.md

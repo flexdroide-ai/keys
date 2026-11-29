@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (2026-11-29)
+
+- New `keys -x` / `--export [text]`: prints a Markdown cheatsheet, one table per module, ready to print or paste into a doc
+- fzf is easier to read: the app column is colored and a header lists the loaded modules; `NO_COLOR=1` or `KEYS_COLOR=0` turns colors off
+- Security: control characters (ANSI escape sequences, carriage returns) in module files are removed before printing, so a shared module can't take over the terminal
+- `keys -e` opens the editor without `eval` / `Invoke-Expression`: the editor value is split on spaces (`subl -w`, `code --wait` still work) but never run as code
+- Releases: pushing a tag like `v0.3.0` publishes a GitHub Release with these notes; CI fails if the version differs between `keys.sh`, `keys.ps1` and this file
+
 ## 0.2.0 (2026-11-28)
 
 - Modules: every `*.txt` file in `~/.config/keys` (or `KEYS_DIR`) is a module, and all of them are searched together

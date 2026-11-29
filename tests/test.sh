@@ -34,7 +34,7 @@ check() { # name, expected exit code, expected substring, shell code
 
 # --- basics ------------------------------------------------------------
 check "help"              0 "usage:"          "keys -h"
-check "version"           0 "keys 0.2"        "keys --version"
+check "version"           0 "keys 0.3"        "keys --version"
 check "path is folder"    0 "$DIR"            "keys -p"
 check "no modules"        1 "no modules in"   "keys -l"
 check "modules: none"     1 "no modules in"   "keys -m"
@@ -84,16 +84,47 @@ if ! PATH="/usr/bin:/bin" command -v fzf >/dev/null 2>&1; then
   check "fzf fallback"    0 "fzf not found"   "keys quit"
 fi
 mkdir -p "$TMP/bin"
-# fzf stub: prints the query it received and every input line
+# fzf stub: prints the options it received, then every input line
 # shellcheck disable=SC2016
-printf '#!/bin/sh\nfor a; do case "$a" in --query=*) echo "query=${a#--query=}";; esac; done\ncat\n' > "$TMP/bin/fzf"
+printf '#!/bin/sh\nfor a; do case "$a" in --query=*) echo "query=${a#--query=}";; --header=*) echo "header=${a#--header=}";; --ansi) echo "ansi=on";; esac; done\ncat\n' > "$TMP/bin/fzf"
 chmod +x "$TMP/bin/fzf"
 check "fzf gets query"    0 "query=quit app"  "keys quit app"
 check "fzf gets all modules" 0 "detach"       "keys"
+check "fzf header lists modules" 0 "header=modules: empty 0 · k68 1 · macos 1" "keys"
+check "fzf colors on"     0 "ansi=on"         "keys"
+out="$(run "keys")"
+if [[ "$out" != *$'\033'* ]]; then ok; else bad "color codes leaked into the picked output"; fi
+out="$(run "export NO_COLOR=1; keys")"
+if [[ "$out" != *"ansi=on"* && "$out" != *$'\033'* ]]; then ok; else bad "NO_COLOR did not turn colors off"; fi
+out="$(run "export KEYS_COLOR=0; keys")"
+if [[ "$out" != *"ansi=on"* ]]; then ok; else bad "KEYS_COLOR=0 did not turn colors off"; fi
 rm -rf "${TMP:?}/bin"
+
+# --- control characters are stripped ----------------------------------
+printf 'evil       | x                | \033[31mred\033[0m text\r\n' > "$DIR/evil.txt"
+out="$(run "keys -l red")"
+if [[ "$out" == *"red"* && "$out" != *$'\033'* && "$out" != *$'\r'* ]]; then ok; else bad "control characters not stripped: $(printf '%s' "$out" | od -c | head -2)"; fi
+out="$(run "keys -x red")"
+if [[ "$out" != *$'\033'* ]]; then ok; else bad "control characters leaked into export"; fi
+rm -f "$DIR/evil.txt"
+
+# --- export ------------------------------------------------------------
+check "export title"      0 "# Keyboard shortcuts" "keys -x"
+check "export module"     0 "## macos"        "keys -x"
+check "export row"        0 "| ⌘Q | quit app |" "keys -x"
+out="$(run "keys -x k68")"
+if [[ "$out" == *"## k68"* && "$out" != *"## macos"* && "$out" != *"## empty"* ]]; then ok; else bad "export filter"; printf '%s\n' "$out"; fi
+printf 'macos      | ⌘`               | cycle windows\n' > "$DIR/bt.txt"
+check "export escapes backticks" 0 '| ⌘\` | cycle windows |' "keys -x cycle"
+rm -f "$DIR/bt.txt"
+check "export nothing"    1 "nothing to export" "keys -x zzz-nothing"
 
 # --- editor ------------------------------------------------------------
 check "edit module"       0 "$DIR/k68.txt"    "EDITOR=echo; keys -e k68"
+check "edit with flags"   0 "--wait $DIR/k68.txt" "EDITOR='echo --wait'; keys -e k68"
+check "edit path with spaces" 0 "$TMP/my keys/spaced.txt" "export KEYS_DIR='$TMP/my keys'; EDITOR=echo; keys -e spaced"
+run "EDITOR='echo \$(touch $TMP/pwned)'; keys -e k68" >/dev/null
+if [ ! -e "$TMP/pwned" ]; then ok; else bad "EDITOR value was executed as shell code"; fi
 check "edit folder"       0 "$DIR"            "EDITOR=echo; keys -e"
 check "edit bad name"     2 "invalid module"  "EDITOR=echo; keys -e ../x"
 
@@ -103,6 +134,7 @@ check "file: path"        0 "$SINGLE"         "export KEYS_FILE='$SINGLE'; keys 
 check "file: missing"     1 "no shortcut file" "export KEYS_FILE='$SINGLE'; keys -l"
 check "file: add"         0 ""                "export KEYS_FILE='$SINGLE'; keys -a vim ':wq' 'save and quit'"
 check "file: list"        0 "save and quit"   "export KEYS_FILE='$SINGLE'; keys -l"
+check "file: export"      0 "## shortcuts"    "export KEYS_FILE='$SINGLE'; keys -x"
 check "file: ignores folder" 1 ""             "export KEYS_FILE='$SINGLE'; keys -l backtick"
 if [ ! -f "$DIR/vim.txt" ]; then ok; else bad "single-file add wrote a module"; fi
 
