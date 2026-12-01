@@ -17,12 +17,12 @@ Plain text in, fuzzy search out. No app, no account, no cloud.
 ![platforms](https://img.shields.io/badge/runs%20on-macOS%20%7C%20Linux%20%7C%20Windows-58a6ff)
 [![License: MIT](https://img.shields.io/badge/license-MIT-f0be46)](LICENSE)
 
-<img src="assets/keys-demo.gif" alt="keys demo: typing 'keyboard' narrows 101 shortcuts to the Windows and macOS ones side by side" width="860">
+<img src="assets/keys-demo.gif" alt="keys demo: typing 'keyboard' narrows the list to the Windows and macOS shortcuts side by side" width="860">
 
 </div>
 
 ```console
-$ keys screenshot area          # fzf opens with 4 of 101 lines, Enter picks one
+$ keys screenshot area          # fzf opens with 4 of 102 lines, Enter picks one
 macos      | ⌃⇧⌘4             | screenshot: selected area to clipboard
 ```
 
@@ -203,11 +203,11 @@ What `keys -m` prints with the OS and keyboard examples:
 
 ```text
 k68              23
-macos            18
+macos            19
 windows          15
 ```
 
-56 shortcuts, three modules, zero configuration. The point of having both `macos` and `windows`: when you switch, you search the action you know, and the answer for both systems shows up next to each other.
+57 shortcuts, three modules, zero configuration. The point of having both `macos` and `windows`: when you switch, you search the action you know, and the answer for both systems shows up next to each other.
 
 ---
 
@@ -244,7 +244,7 @@ Environment variables:
 Inside fzf, keys colors the `app` column (cyan), dims the `|` separators and shows a header with the loaded modules:
 
 ```text
-  modules: k68 23 · macos 18 · windows 15
+  modules: k68 23 · macos 19 · windows 15
 ```
 
 Colors are for display only: the line you pick, and what `keys -c` copies, is always plain text. They are on by default; set `NO_COLOR=1` (the [no-color.org](https://no-color.org) convention) or `KEYS_COLOR=0` to turn them off. The header stays either way. `keys -l` and `keys -x` never print colors.
@@ -284,7 +284,7 @@ Bundled example modules, ready to copy:
 
 | Module | Shortcuts | What's inside |
 |---|---|---|
-| `macos.txt` | 18 | Spotlight, app switching, screenshots, Finder tricks |
+| `macos.txt` | 19 | Spotlight, app switching, screenshots, Finder tricks |
 | `windows.txt` | 15 | Win key combos, snapping, virtual desktops, clipboard history |
 | `k68.txt` | 23 | the Fn layer of a ZIYOULANG K68 68-key keyboard |
 

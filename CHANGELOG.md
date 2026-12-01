@@ -4,6 +4,8 @@
 
 - New README: guided tour, fzf explained from scratch, step-by-step upgrade guide (including 0.1 to 0.3), security and release notes
 - The promo and tutorial videos are no longer stored in the repo; only the demo GIF used by the README stays
+- macOS example module: new `⌥⌘V` line (Finder: move the copied file, the macOS cut and paste)
+- Tests: the PowerShell suite reads the expected module sizes from the example files, so adding an example line no longer breaks CI
 
 ## 0.3.0 (2026-11-29)
 

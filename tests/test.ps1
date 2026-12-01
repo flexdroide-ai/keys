@@ -126,8 +126,12 @@ try {
     $env:KEYS_DIR = Join-Path $root 'examples'
     Check 'example windows'  { keys -l 'Win+L' }               'lock screen'
     Check 'example k68'      { keys -l 'Fn+Win' }              'Win key'
+    # expected counts are read from the files, so adding a line to an example never breaks the test
     $mods = (keys -m | Out-String)
-    if ($mods -match 'k68\s+23' -and $mods -match 'macos\s+18' -and $mods -match 'windows\s+15' -and $mods -match 'tmux\s+45') { Ok } else { Bad "example module counts`n$mods" }
+    foreach ($f in Get-ChildItem -LiteralPath (Join-Path $root 'examples') -Filter '*.txt') {
+        $n = @(Get-Content -LiteralPath $f.FullName -Encoding UTF8 | Where-Object { $_ -notmatch '^\s*#' -and $_ -notmatch '^\s*$' }).Count
+        if ($mods -match ('(?m)^' + [regex]::Escape($f.BaseName) + '\s+' + $n + '\s*$')) { Ok } else { Bad "module count for $($f.BaseName): expected $n`n$mods" }
+    }
 }
 finally {
     Remove-Item -Recurse -Force $tmp
