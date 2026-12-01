@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New README: guided tour, fzf explained from scratch, step-by-step upgrade guide (including 0.1 to 0.3), security and release notes
+- The promo and tutorial videos are no longer stored in the repo; only the demo GIF used by the README stays
+
 ## 0.3.0 (2026-11-29)
 
 - New `keys -x` / `--export [text]`: prints a Markdown cheatsheet, one table per module, ready to print or paste into a doc
