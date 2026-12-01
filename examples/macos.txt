@@ -19,3 +19,4 @@ macos      | ⇧⌘5              | screenshot and screen recording toolbar
 macos      | ⇧⌘.              | Finder: show/hide hidden files
 macos      | ⇧⌘G              | Finder: go to folder (type a path)
 macos      | ⌥⌘D              | show/hide the Dock
+macos      | ⌥⌘V              | Finder: move the copied file (macOS's cut and paste)
