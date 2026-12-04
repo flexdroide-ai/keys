@@ -514,9 +514,21 @@ The `Release` workflow then checks that the tag matches the version, runs the ba
 
 ## Contributing
 
-Found a shortcut that saved your day? Built a module for your tool or keyboard? Open a pull request: new example modules are the easiest way in. Bugs and ideas go to [issues](https://github.com/flexdroide-ai/keys/issues).
+The easiest way in is a module: the shortcuts of an app, a tool or a keyboard you know well. You don't even need git: the **Propose a module** issue form takes the shortcuts as plain text. Missing a module? Ask for it with **Request a module**. Everything is explained in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Before sending code: tests green on all three shells, `shellcheck` clean, README and CHANGELOG updated.
+Looking for something to do? Browse the issues labeled [`module wanted`](https://github.com/flexdroide-ai/keys/labels/module%20wanted) or [`good first issue`](https://github.com/flexdroide-ai/keys/labels/good%20first%20issue).
+
+### Community modules
+
+Modules written by keys users live in [`community/`](community/). Copy the ones you want next to your own:
+
+```sh
+cp -n ~/.local/share/keys/community/<module>.txt ~/.config/keys/
+```
+
+| Module | System | Author |
+|---|---|---|
+| *none yet: yours could be the first* | | |
 
 ---
 

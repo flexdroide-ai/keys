@@ -1,0 +1,33 @@
+name: Request a module
+description: Ask for the shortcuts of an app, a tool or a keyboard you need.
+title: "Module wanted: "
+labels: ["module wanted"]
+body:
+  - type: input
+    id: what
+    attributes:
+      label: App, tool or keyboard
+      placeholder: VS Code
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - macOS
+        - Windows
+        - Linux
+        - All of them
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Official documentation, if you know it
+      placeholder: https://
+  - type: textarea
+    id: why
+    attributes:
+      label: Anything else
+      description: Which shortcuts you keep forgetting, or why you need it.

@@ -6,6 +6,9 @@
 - The promo and tutorial videos are no longer stored in the repo; only the demo GIF used by the README stays
 - macOS example module: new `⌥⌘V` line (Finder: move the copied file, the macOS cut and paste)
 - Tests: the PowerShell suite reads the expected module sizes from the example files, so adding an example line no longer breaks CI
+- Contributing: `CONTRIBUTING.md`, a `community/` folder for modules written by users, issue forms (Propose a module, Request a module, Bug report) and a pull request template
+- `scripts/check-modules.sh`: checks every module (three fields, app field matching the file name) and, for community modules, the `# source:` and `# author:` lines; CI runs it on every push
+- CI: a newer push cancels the runs it makes obsolete
 
 ## 0.3.0 (2026-11-29)
 

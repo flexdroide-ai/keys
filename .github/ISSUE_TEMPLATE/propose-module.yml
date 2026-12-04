@@ -1,0 +1,46 @@
+name: Propose a module
+description: Share the shortcuts of an app, a tool or a keyboard, no git needed.
+title: "Module: "
+labels: ["module proposal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing! Paste the shortcuts below and a maintainer will turn them into a module in `community/`.
+        Format and rules: [CONTRIBUTING.md](https://github.com/flexdroide-ai/keys/blob/main/CONTRIBUTING.md).
+  - type: input
+    id: name
+    attributes:
+      label: Module name
+      description: Short, lowercase, letters, digits and dashes.
+      placeholder: vscode-macos
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Official source
+      description: Link to the official documentation the shortcuts come from.
+      placeholder: https://code.visualstudio.com/docs/getstarted/keybindings
+    validations:
+      required: true
+  - type: textarea
+    id: shortcuts
+    attributes:
+      label: Shortcuts
+      description: One per line, three fields separated by "|". The first field is the module name.
+      render: text
+      placeholder: |
+        vscode-macos | ⌘P  | quick open a file
+        vscode-macos | ⌘⇧P | command palette
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: Every shortcut comes from the official source above, not from my own remaps.
+          required: true
+        - label: I agree that this contribution is released under the MIT license.
+          required: true

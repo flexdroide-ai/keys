@@ -146,5 +146,33 @@ for f in "$ROOT"/examples/*.txt; do
   if [ -z "$bad_lines" ]; then ok; else bad "example format in ${f##*/}:"; printf '%s\n' "$bad_lines"; fi
 done
 
+# --- scripts/check-modules.sh ------------------------------------------
+M="$TMP/modroot"
+mkdir -p "$M/examples" "$M/community"
+printf 'macos | ⌘Q | quit app\n' > "$M/examples/macos.txt"
+modcheck() { # name, expected exit code, expected substring
+  local out code
+  out="$(bash "$ROOT/scripts/check-modules.sh" "$M" 2>&1)"; code=$?
+  if [ "$code" -eq "$2" ] && [[ "$out" == *"$3"* ]]; then ok; else
+    bad "check-modules: $1"; printf '  exit=%s (want %s)\n  output: %s\n' "$code" "$2" "$out"; fi
+}
+modcheck "clean tree" 0 "modules OK"
+printf '# source: https://code.visualstudio.com/docs\n# author: @someone\nvscode | ⌘P | quick open\n' > "$M/community/vscode.txt"
+modcheck "good community module" 0 "modules OK"
+printf 'vscode | ⌘P\n' >> "$M/community/vscode.txt"
+modcheck "two fields" 1 "vscode.txt:4: expected three fields"
+printf '# source: https://code.visualstudio.com/docs\n# author: @someone\ncode | ⌘P | quick open\n' > "$M/community/vscode.txt"
+modcheck "app field must match file name" 1 'expected "vscode"'
+printf '# author: @someone\nvscode | ⌘P | quick open\n' > "$M/community/vscode.txt"
+modcheck "source required" 1 "missing a '# source"
+printf '# source: https://code.visualstudio.com/docs\nvscode | ⌘P | quick open\n' > "$M/community/vscode.txt"
+modcheck "author required" 1 "missing a '# author"
+rm -f "$M/community/vscode.txt"
+printf '# source: https://support.apple.com\n# author: @someone\nmacos | ⌘W | close\n' > "$M/community/macos.txt"
+modcheck "no clash with examples" 1 "already used by examples/macos.txt"
+rm -rf "$M"
+out="$(bash "$ROOT/scripts/check-modules.sh" 2>&1)"
+if [ "$out" = "modules OK" ]; then ok; else bad "repo modules: $out"; fi
+
 printf '%s: %d passed, %d failed\n' "$TARGET_SHELL" "$pass" "$fail"
 [ "$fail" -eq 0 ]
