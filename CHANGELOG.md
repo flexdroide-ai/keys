@@ -9,6 +9,8 @@
 - Contributing: `CONTRIBUTING.md`, a `community/` folder for modules written by users, issue forms (Propose a module, Request a module, Bug report) and a pull request template
 - `scripts/check-modules.sh`: checks every module (three fields, app field matching the file name) and, for community modules, the `# source:` and `# author:` lines; CI runs it on every push
 - CI: a newer push cancels the runs it makes obsolete
+- Docs: every shell example in the README can be pasted as is into zsh on macOS (no inline `#` comments, explanations moved into the text)
+- Docs: the install guide no longer assumes git is present; the Windows steps now cover installing git, a new window after winget, the execution policy, a missing profile file, and a repo kept on another drive
 
 ## 0.3.0 (2026-11-29)
 

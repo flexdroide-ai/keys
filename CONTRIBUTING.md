@@ -2,7 +2,7 @@
 
 Thanks for helping! The easiest and most useful contribution is a **module**: one text file with the shortcuts of an app, a tool or a keyboard.
 
-Keys started as a tool for one person's shortcut amnesia. Every module, fix and idea you share makes it useful for many more: thank you for your time and your know-how.
+keys started as a tool for one person's shortcut amnesia. Every module, fix and idea you share makes it useful for many more: thank you for your time and your know-how.
 
 ## Ways to contribute
 

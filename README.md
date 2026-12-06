@@ -30,12 +30,14 @@ macos      | ⌃⇧⌘4             | screenshot: selected area to clipboard
 
 ## TL;DR
 
+Install fzf (the fuzzy finder: optional, but you want it), get keys, load it, copy the example modules, then type `keys` and start typing:
+
 ```sh
-brew install fzf                                                   # the fuzzy finder (optional, but you want it)
+brew install fzf
 git clone https://github.com/flexdroide-ai/keys.git ~/.local/share/keys
 echo 'source ~/.local/share/keys/keys.sh' >> ~/.zshrc && source ~/.zshrc
 mkdir -p ~/.config/keys && cp ~/.local/share/keys/examples/*.txt ~/.config/keys/
-keys                                                               # start typing. that's it.
+keys
 ```
 
 Windows? Jump to [Install on Windows](#windows-powershell).
@@ -139,23 +141,37 @@ Your shortcuts are never inside the program. The repo holds code and examples; *
 
 ### macOS / Linux (zsh or bash)
 
-```sh
-# 1. fzf: optional, strongly recommended
-brew install fzf                   # or: apt install fzf · dnf install fzf · pacman -S fzf
+1. **fzf**, optional but strongly recommended. On Linux use your package manager instead: `apt install fzf`, `dnf install fzf` or `pacman -S fzf`.
 
-# 2. get keys
-git clone https://github.com/flexdroide-ai/keys.git ~/.local/share/keys
+   ```sh
+   brew install fzf
+   ```
 
-# 3. load it at every new terminal (use ~/.bashrc for bash)
-echo 'source ~/.local/share/keys/keys.sh' >> ~/.zshrc
+2. **Get keys.** Needs git. On macOS, if git is missing, the first `git` command offers to install Apple's Command Line Tools (Homebrew installs them too); on Linux use your package manager (`apt install git`, `dnf install git`, `pacman -S git`).
 
-# 4. start from the example modules (keep only the ones you need)
-mkdir -p ~/.config/keys
-cp ~/.local/share/keys/examples/*.txt ~/.config/keys/
+   ```sh
+   git clone https://github.com/flexdroide-ai/keys.git ~/.local/share/keys
+   ```
 
-source ~/.zshrc
-keys -v                            # prints the installed version
-```
+3. **Load it at every new terminal.** For bash, write to `~/.bashrc` instead of `~/.zshrc`.
+
+   ```sh
+   echo 'source ~/.local/share/keys/keys.sh' >> ~/.zshrc
+   ```
+
+4. **Start from the example modules** (keep only the ones you need):
+
+   ```sh
+   mkdir -p ~/.config/keys
+   cp ~/.local/share/keys/examples/*.txt ~/.config/keys/
+   ```
+
+5. **Reload and check:** `keys -v` prints the installed version.
+
+   ```sh
+   source ~/.zshrc
+   keys -v
+   ```
 
 **Already have the repo on disk?** Skip step 2 and run step 3 from inside that folder, so the path is filled in for you:
 
@@ -167,37 +183,79 @@ If you later move or rename that folder, update the `source` line in `~/.zshrc`.
 
 ### Windows (PowerShell)
 
+Works in Windows PowerShell 5.1 (built in) and PowerShell 7.
+
+1. **git and fzf.** Windows ships with neither. fzf is optional but strongly recommended; git is needed to get keys and to update it later.
+
+   ```powershell
+   winget install --id Git.Git -e --source winget
+   winget install --id junegunn.fzf -e --source winget
+   ```
+
+2. **Open a new PowerShell window.** winget updates `PATH`, but only windows opened after the install see `git` and `fzf`.
+
+3. **Allow local scripts.** Windows blocks every script by default, your profile and `keys.ps1` included. `RemoteSigned` runs scripts on your disk and still blocks unsigned ones downloaded from the internet.
+
+   ```powershell
+   Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+   ```
+
+4. **Get keys:**
+
+   ```powershell
+   git clone https://github.com/flexdroide-ai/keys.git $HOME\keys
+   ```
+
+5. **Load it at every new window.** On a fresh system the profile file and its folder don't exist yet: the first line creates them only if they are missing, so it never touches a profile you already have.
+
+   ```powershell
+   if (-not (Test-Path $PROFILE)) { New-Item -ItemType File -Path $PROFILE -Force | Out-Null }
+   Add-Content $PROFILE '. "$HOME\keys\keys.ps1"'
+   ```
+
+6. **Start from the example modules** (keep only the ones you need):
+
+   ```powershell
+   New-Item -ItemType Directory -Force $HOME\.config\keys | Out-Null
+   Copy-Item $HOME\keys\examples\*.txt $HOME\.config\keys\
+   ```
+
+7. **Reload and check:** `keys -v` prints the installed version.
+
+   ```powershell
+   . $PROFILE
+   keys -v
+   ```
+
+**Already have the repo on disk, or keep keys on another drive** (say `V:\Portable\keys`)? Do steps 1 to 3, then run these from the folder that contains `keys`, instead of steps 4 to 7. The profile is read from whatever folder PowerShell opens in, so it gets the full path, and the `Test-Path` check means a disconnected drive only skips keys instead of printing an error at every start:
+
 ```powershell
-# 1. fzf: optional, strongly recommended
-winget install junegunn.fzf
-
-# 2. get keys
-git clone https://github.com/flexdroide-ai/keys.git $HOME\keys
-
-# 3. load it in your profile
-Add-Content $PROFILE '. "$HOME\keys\keys.ps1"'
-
-# 4. start from the example modules
-New-Item -ItemType Directory -Force $HOME\.config\keys | Out-Null
-Copy-Item $HOME\keys\examples\*.txt $HOME\.config\keys\
-
+if (-not (Test-Path $PROFILE)) { New-Item -ItemType File -Path $PROFILE -Force | Out-Null }
+Add-Content $PROFILE ('$k = "' + (Resolve-Path .\keys\keys.ps1).Path + '"; if (Test-Path $k) { . $k }')
+New-Item -ItemType Directory -Force .\.config\keys | Out-Null
+Copy-Item .\keys\examples\*.txt .\.config\keys\
+Add-Content $PROFILE ('$env:KEYS_DIR = "' + (Resolve-Path .\.config\keys).Path + '"')
 . $PROFILE
+keys -p
+keys -m
 ```
 
-Execution policy says no? `Unblock-File $HOME\keys\keys.ps1`, or allow local scripts with `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+`keys -p` should print the modules folder on that drive. Prefer your modules in `$HOME\.config\keys`? Skip the `.config` lines and use step 6.
+
+Still blocked by the execution policy? Your organization may enforce it through Group Policy: `Get-ExecutionPolicy -List` shows which scope sets it. If keys came as a zip download instead of `git clone`, also run `Unblock-File $HOME\keys\keys.ps1`.
 
 ---
 
 ## Your first five minutes
 
-```sh
-keys                      # 1. browse everything. type a few letters, watch the list shrink
-keys -m                   # 2. see which modules are loaded and how big they are
-keys keyboard             # 3. open fzf already filtered: Mac and Windows side by side
-keys -l volume            # 4. print matches, no UI (great for scripts)
-keys -a maccy "⇧⌘C" "open clipboard history"           # 5. add your own: goes to maccy.txt
-keys -x macos > mac.md    # 6. a printable Markdown cheatsheet of the macOS module
-```
+| Try | What happens |
+|---|---|
+| `keys` | browse everything: type a few letters, watch the list shrink |
+| `keys -m` | see which modules are loaded and how big they are |
+| `keys keyboard` | fzf opens already filtered: Mac and Windows side by side |
+| `keys -l volume` | print matches, no UI (great for scripts) |
+| `keys -a maccy "⇧⌘C" "open clipboard history"` | add your own: goes to `maccy.txt` |
+| `keys -x macos > mac.md` | a printable Markdown cheatsheet of the macOS module |
 
 What `keys -m` prints with the OS and keyboard examples:
 
@@ -292,11 +350,9 @@ Bundled example modules, ready to copy:
 
 ## Managing your shortcuts
 
-```sh
-keys -a osx "⌃Space" "switch keyboard language"   # one line, aligned, into osx.txt
-keys -e osx                                        # open one module in your editor
-keys -e                                            # open the whole folder
-```
+- `keys -a osx "⌃Space" "switch keyboard language"` appends one aligned line to `osx.txt`;
+- `keys -e osx` opens one module in your editor;
+- `keys -e` opens the whole folder.
 
 - With `-a`, pass the three fields as separate quoted arguments. Don't type the `|` yourself: unquoted, the shell treats it as a pipe.
 - New device or app = new module. `keys -e maccy` creates `maccy.txt` and keys reads it straight away.
@@ -305,8 +361,10 @@ keys -e                                            # open the whole folder
 Pick your editor once. keys uses `$VISUAL`, then `$EDITOR`, then `vi` (Windows: `notepad`):
 
 ```sh
-echo 'export EDITOR="subl -w"' >> ~/.zshrc     # or "code --wait"
+echo 'export EDITOR="subl -w"' >> ~/.zshrc
 ```
+
+For VS Code, use `"code --wait"` instead of `"subl -w"`.
 
 The value is split on spaces, so flags like `-w` and `--wait` work. It is never run as shell code (no `eval`), which also means quotes inside it are not interpreted: an editor path with spaces in it won't work. Use the command name on your `PATH` (`subl`, `code`) or a symlink instead.
 
@@ -316,9 +374,11 @@ The value is split on spaces, so flags like `-w` and `--wait` work. It is never 
 
 `keys -x` prints your shortcuts as Markdown: one section per module, one table per section. Handy to print and keep next to the keyboard during the first days on a new system, or to paste into a doc, a wiki or a note app.
 
+Every module, or only the lines that contain "macos":
+
 ```sh
-keys -x > cheatsheet.md          # every module
-keys -x macos > macos.md         # only the lines that contain "macos"
+keys -x > cheatsheet.md
+keys -x macos > macos.md
 ```
 
 What it looks like:
@@ -411,10 +471,12 @@ Your modules live in `~/.config/keys/`, outside the program, so an upgrade never
 
 Installed with git, as in [Install](#install):
 
+Get the latest version, reload it (or just open a new terminal), and check the version you are on now:
+
 ```sh
-git -C ~/.local/share/keys pull     # get the latest version
-source ~/.zshrc                     # reload it (or just open a new terminal)
-keys -v                             # check the version you are on now
+git -C ~/.local/share/keys pull
+source ~/.zshrc
+keys -v
 ```
 
 Windows:
@@ -455,11 +517,13 @@ Apply them in order, oldest first.
 
 ### Example: from 0.1.0 straight to 0.3.0
 
+Four commands, one per step: update the program, check your settings, add the new example modules, reload and check.
+
 ```sh
-git -C ~/.local/share/keys pull                              # 1. update the program
-grep -n 'KEYS_FILE\|EDITOR' ~/.zshrc                         # 2. check your settings (see below)
-cp -n ~/.local/share/keys/examples/*.txt ~/.config/keys/     # 3. add the new example modules
-source ~/.zshrc && keys -v && keys -m                        # 4. reload and check
+git -C ~/.local/share/keys pull
+grep -n 'KEYS_FILE\|EDITOR' ~/.zshrc
+cp -n ~/.local/share/keys/examples/*.txt ~/.config/keys/
+source ~/.zshrc && keys -v && keys -m
 ```
 
 What to do with step 2's output:
@@ -475,10 +539,12 @@ After step 4, `keys -v` says `keys 0.3.0` and `keys -m` lists `shortcuts` (your 
 
 ## Tests and CI
 
+One line per shell (bash, zsh, PowerShell):
+
 ```sh
-bash tests/test.sh                        # bash
-KEYS_TEST_SHELL=zsh bash tests/test.sh    # zsh
-pwsh -NoProfile -File tests/test.ps1      # PowerShell
+bash tests/test.sh
+KEYS_TEST_SHELL=zsh bash tests/test.sh
+pwsh -NoProfile -File tests/test.ps1
 ```
 
 Every push runs the suites on Ubuntu, macOS and Windows (PowerShell 7 and Windows PowerShell 5.1), plus `shellcheck` and the version check.
