@@ -13,7 +13,7 @@
 # Single-file mode (as in 0.1): set $env:KEYS_FILE and only that file is used.
 # Colors in fzf: on by default; set $env:NO_COLOR=1 (or $env:KEYS_COLOR=0) to turn them off.
 
-$script:KeysVersion = '0.3.0'
+$script:KeysVersion = '0.3.1'
 
 function Get-KeysDir {
     if ($env:KEYS_DIR) { return $env:KEYS_DIR }

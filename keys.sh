@@ -14,7 +14,7 @@
 # Single-file mode (as in 0.1): set $KEYS_FILE and only that file is used.
 # Colors in fzf: on by default; set NO_COLOR=1 (or KEYS_COLOR=0) to turn them off.
 
-KEYS_VERSION="0.3.0"
+KEYS_VERSION="0.3.1"
 
 keys() {
   local cmd="${1:-}"

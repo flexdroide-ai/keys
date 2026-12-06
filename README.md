@@ -488,7 +488,7 @@ keys -v
 ```
 
 - Loaded keys.sh from a folder of your own (the "already have the repo on disk" case)? Run `git pull` in that folder instead.
-- Prefer a fixed version to following `main`? `git -C ~/.local/share/keys fetch --tags` and then `git -C ~/.local/share/keys checkout v0.3.0`. To go back to the latest version later: `git -C ~/.local/share/keys switch main`, then `pull` as above.
+- Prefer a fixed version to following `main`? `git -C ~/.local/share/keys fetch --tags` and then `git -C ~/.local/share/keys checkout v0.3.1`. To go back to the latest version later: `git -C ~/.local/share/keys switch main`, then `pull` as above.
 - Every version and its notes are listed on the [Releases page](https://github.com/flexdroide-ai/keys/releases).
 
 ### 2. Add new example modules, without overwriting yours
@@ -515,7 +515,7 @@ Apply them in order, oldest first.
 
 **From 0.1 to 0.2.** Version 0.1 read a single file, `~/.config/keys/shortcuts.txt`. That file sits in the keys folder, so from 0.2 on it is read as a module called `shortcuts`: nothing breaks. To go modular, split it into files named after the `app` field, or leave it and add new modules next to it. If you set `KEYS_FILE` in your shell config, you are in single-file mode: remove it (or replace it with `KEYS_DIR`) to use modules.
 
-### Example: from 0.1.0 straight to 0.3.0
+### Example: from 0.1.0 straight to 0.3.1
 
 Four commands, one per step: update the program, check your settings, add the new example modules, reload and check.
 
@@ -531,7 +531,7 @@ What to do with step 2's output:
 - a line `export KEYS_FILE=...`: delete it to switch to modules, or keep it to stay with one file;
 - an `EDITOR` value with quotes in it: replace it with the plain command name, for example `export EDITOR="subl -w"`.
 
-After step 4, `keys -v` says `keys 0.3.0` and `keys -m` lists `shortcuts` (your 0.1 file) next to the new modules.
+After step 4, `keys -v` says `keys 0.3.1` and `keys -m` lists `shortcuts` (your 0.1 file) next to the new modules.
 
 **Never installed keys, but wrote your own function** (something like `keys() { fzf --query="$*" < ~/somefile.txt }`)? Remove it from your shell config, follow [Install](#install), and copy your file into `~/.config/keys/` as a module.
 

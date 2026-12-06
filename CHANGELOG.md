@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1 (2026-12-06)
 
 - New README: guided tour, fzf explained from scratch, step-by-step upgrade guide (including 0.1 to 0.3), security and release notes
 - The promo and tutorial videos are no longer stored in the repo; only the demo GIF used by the README stays
